@@ -1,0 +1,9 @@
+state/
+actions_log.jsonl
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+.env
+.env.*
