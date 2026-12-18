@@ -1,39 +1,191 @@
-# NEXORA: Secure AI Agent Tool Infrastructure
+# 🚀 NEXORA
 
-Eight tools behind `POST /tools/{name}`, for the Alcovia assistant. Python 3.12, FastAPI, Pydantic, JSON files.
+### Secure AI Agent Tool Infrastructure
 
-## Run
+NEXORA is a secure, modular AI agent tool infrastructure built with Python, FastAPI and Pydantic. It provides eight tools for student management, mentorship operations, scheduling, progress tracking and feedback management.
+
+## 📊 Project Metrics
+
+| 🧩 AI Tools | 🧪 Tests Passed | 🌐 API Endpoints | 📁 Files |
+| :---------: | :-------------: | :--------------: | :------: |
+|    **8**    |      **86**     |       **4**      |  **27**  |
+
+## ✨ Core Capabilities
+
+- 🔐 **Access Control** — Role-based authorization and student-level privacy.
+- 🤖 **AI Tool Infrastructure** — Eight registered tools with structured schemas.
+- 📅 **Smart Scheduling** — Rescheduling validation, time restrictions and conflict detection.
+- 📈 **Student Intelligence** — Roadmaps, progress tracking and session information.
+- 🧾 **Auditability** — Centralized mutation handling and action logging.
+- 💾 **Data Integrity** — Atomic JSON writes, locking and reset functionality.
+
+## 🛠️ Technology Stack
+
+| Technology  | Role                   |
+| :---------- | :--------------------- |
+| Python 3.12 | Backend language       |
+| FastAPI     | REST API               |
+| Pydantic    | Validation and schemas |
+| JSON        | Data persistence       |
+| Pytest      | Automated testing      |
+
+## 🧩 Available Tools
+
+| Tool                 | Description                                 |
+| :------------------- | :------------------------------------------ |
+| `list_students`      | Lists accessible students                   |
+| `get_roadmap`        | Retrieves learning roadmaps                 |
+| `list_sessions`      | Lists sessions with filters                 |
+| `get_progress`       | Retrieves student progress                  |
+| `search_faqs`        | Permission-aware FAQ search                 |
+| `reschedule_session` | Validates and reschedules sessions          |
+| `escalate_to_coach`  | Creates or retrieves escalation tasks       |
+| `log_feedback`       | Records feedback through controlled actions |
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    A["AI Agent / Client"] --> B["FastAPI"]
+    B --> C["Tool Registry"]
+    C --> D["Tool Execution"]
+    D --> E["Security Validation"]
+    E --> F["Business Rules"]
+    F --> G["Safety & Action Plan"]
+    G --> H["Storage Layer"]
+    H --> I[("Working State")]
+    G --> J[("Audit Log")]
+    K[("Original Data")] --> H
+```
+
+**Modular responsibilities**
+
+| Module          | Responsibility                       |
+| :-------------- | :----------------------------------- |
+| `main.py`       | API endpoints                        |
+| `registry.py`   | Tool registration                    |
+| `tools.py`      | Tool definitions and Pydantic models |
+| `security.py`   | Identity and access control          |
+| `scheduling.py` | Scheduling rules                     |
+| `safety.py`     | Mutation and audit workflow          |
+| `storage.py`    | Atomic persistence and locking       |
+| `errors.py`     | Error handling                       |
+
+## 🔒 Security & Scheduling
+
+- Caller ID must exist and match the declared role.
+- Parent and coach relationships are validated against both records.
+- Unauthorized student access is rejected.
+- Unknown request arguments are rejected.
+- Internal FAQs and session notes are coach-only.
+- Dry-run, refused and duplicate operations leave no additional audit trace.
+- Rescheduling requires at least 12 hours' notice before the current session.
+- New times must be in the future and include a UTC offset.
+- Holiday restrictions, student/mentor conflicts and monthly rescheduling limits are enforced.
+
+## 📂 Project Structure
+
+```text
+nexora/
+├── app/
+│   ├── main.py
+│   ├── errors.py
+│   ├── registry.py
+│   ├── safety.py
+│   ├── scheduling.py
+│   ├── security.py
+│   ├── storage.py
+│   └── tools.py
+├── data/
+│   ├── coaches.json
+│   ├── faqs.json
+│   ├── meta.json
+│   ├── parents.json
+│   ├── progress_logs.json
+│   ├── roadmaps.json
+│   ├── sample_calls.json
+│   ├── sessions.json
+│   └── students.json
+├── tests/
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
+
+## ⚙️ Setup & Execution
+
+**1. Clone**
+
+```bash
+git clone https://github.com/anushka0809/NEXORA-.git
+cd NEXORA-
+```
+
+**2. Install dependencies**
+
 ```bash
 pip install -r requirements.txt
-uvicorn app.main:app --port 8000      # GET /tools, POST /tools/{name}, POST /reset, docs at /docs
-pytest -q                             # 86 tests, ~1s
 ```
-Working copies live in `state/` (created on first start); `data/` is never modified. The audit log is `actions_log.jsonl`.
 
-## Design (rules live in one place each)
-`security.py` who may touch which student · `scheduling.py` reschedule rules · `safety.py` the only place that
-persists and logs (tools return a `Plan`; refused, dry-run and duplicate calls leave no trace) · `tools.py` the
-eight tools + Pydantic argument models (also the source of the `GET /tools` schemas) · `storage.py` atomic writes + lock.
+**3. Run the application**
 
-## What I found in the data, and what I did
-- **Stale duplicate FAQs**: F002/F017 (reschedule) and F003/F018 (refund) contradict each other. Only the newest of
-  each question is returned, and the reschedule rules use F017 (12h notice, 3 per month).
-- **Internal FAQs** (F020, F021) are returned to coaches only. Same for session `internal_note`.
-- **Mixed timezones** (`Z` and `+05:30`): all starts are compared as instants and returned in IST.
-- **Dirty data**: log L010 has `st003` (matched case-insensitively); ST011's name is ` aarav khanna` (returned as "Aarav Khanna").
-- **S006** is `scheduled` but in the past (its note says it happened). It shows under `past`, is not `upcoming`, can't be moved, and its status is reported as stored, not rewritten.
-- **S009** is cancelled: in neither filter, listed when `status` is omitted, can't be rescheduled.
-- **ST015** has no roadmap → `not_found` rather than an empty roadmap.
-- `meta.json` is the only clock (`now` = 2026-12-21T10:00+05:30).
+```bash
+python -m uvicorn app.main:app --port 8000
+```
 
-## Assumptions
-- Identity: `caller_id` must exist **and** match `role`; parent/coach links must appear on both records. Unknown ids → `not_found`,
-  someone else's → `forbidden`. `args` with unknown keys (e.g. a smuggled `role`) → `invalid_request`.
-- If `student_id` is omitted: used when the caller has exactly one student, otherwise `needs_clarification`.
-- Reschedule is refused when: not `scheduled`, <12h to the *current* start, new time past or equal to now, no UTC offset
-  (`needs_clarification`), in the 30 Dec–3 Jan break (F016), overlaps the student's or mentor's other session, or the student
-  already moved 3 different sessions this month. Teens, parents and coaches (within scope) may reschedule. `dry_run: true` previews.
-- `escalate_to_coach.reason` is an enum (see `GET /tools`). An identical repeat returns the existing task, with no second log line.
-- The audit log stores ids and before/after values, not feedback or summary text.
-- `GET /tools` returns a bare JSON list. Tool errors use HTTP 200 with `ok:false`; an unknown tool is 404.
-- Not done: coach availability (not in the data) and alternative-time suggestions, so none are offered.
+**4. Run tests** (in a separate terminal)
+
+```bash
+python -m pytest -p no:hypothesispytest
+```
+
+| Endpoint   | URL                            |
+| :--------- | :----------------------------- |
+| API        | `http://127.0.0.1:8000`        |
+| Swagger UI | `http://127.0.0.1:8000/docs`   |
+| Health     | `http://127.0.0.1:8000/health` |
+
+## 💾 Data & Persistence
+
+| Component           | Purpose                           |
+| :------------------ | :-------------------------------- |
+| `data/`             | Original datasets; never modified |
+| `state/`            | Runtime working copies            |
+| `actions_log.jsonl` | Committed action audit log        |
+| `meta.json`         | Reference clock                   |
+
+The reset endpoint restores working state from the original datasets. Mutations are centralized through the safety and storage layers.
+
+## 🧪 Test Results
+
+
+
+**Verified locally: 86 tests passed.**
+
+## ⚠️ Data Handling & Limitations
+
+- Conflicting duplicate FAQs are resolved using the latest applicable entries.
+- Coach-only information is protected.
+- Mixed timezone timestamps are compared as instants and returned in IST.
+- Inconsistent student IDs and names are normalized where required.
+- Past scheduled sessions are classified as past without rewriting stored status.
+- Cancelled sessions cannot be rescheduled.
+- Missing roadmaps return `not_found`.
+- Coach availability and alternative-time suggestions are not implemented because the required availability data is unavailable.
+
+## 📌 API Behavior
+
+- `GET /tools` returns the registered tools and schemas.
+- Tool-level errors use HTTP 200 with `ok: false`.
+- Unknown tool names return HTTP 404.
+- Missing `student_id` is inferred only when exactly one student is accessible.
+- Duplicate escalation requests return the existing task without another audit entry.
+- Audit logs store identifiers and before/after values, not feedback or summary text.
+
+---
+
+## 🔗 Repository
+
+
+
+**NEXORA — Secure. Modular. Auditable.**
